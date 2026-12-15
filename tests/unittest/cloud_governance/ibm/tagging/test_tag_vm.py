@@ -34,7 +34,7 @@ def test_tag_remove_virtual_machine():
 
 
 @ibm_mock
-def test_get_virtual_machine_username_skips_missing_billing_item():
+def test_tag_virtual_machine_skips_missing_billing_item():
     tag_vm = TagVM()
     vm_data = {
         'hostname': 'vm-1',
@@ -42,5 +42,9 @@ def test_get_virtual_machine_username_skips_missing_billing_item():
         'billingItem': None,
     }
 
-    with patch.object(tag_vm._classic_operations, 'get_virtual_machine_data', return_value=vm_data):
-        assert tag_vm.get_virtual_machine_username('123') == ('', 'vm-1.example.com')
+    with patch.object(tag_vm._classic_operations, 'get_virtual_machine_data', return_value=vm_data), \
+            patch.object(tag_vm._classic_operations, 'get_virtual_machine_tags') as get_virtual_machine_tags, \
+            patch.object(tag_vm._ibm_client, 'get_user_tags_from_gsheet') as get_user_tags:
+        assert tag_vm.tag_virtual_machine('123') == []
+        get_virtual_machine_tags.assert_not_called()
+        get_user_tags.assert_not_called()

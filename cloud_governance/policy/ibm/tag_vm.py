@@ -100,6 +100,9 @@ class TagVM(TaggingOperations):
         @return:
         """
         username, vm_name = self.get_virtual_machine_username(vm_id=vm_id)
+        if not username or not vm_name:
+            return []
+
         vm_tags = self._classic_operations.get_virtual_machine_tags(vm_id=str(vm_id))
         user_tags = self._ibm_client.get_user_tags_from_gsheet(username=username)
         if self._tag_operation == 'remove':
