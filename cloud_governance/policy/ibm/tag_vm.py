@@ -18,8 +18,24 @@ class TagVM(TaggingOperations):
         @return:
         """
         vm_data = self._classic_operations.get_virtual_machine_data(vm_id=str(vm_id))
-        return vm_data.get('billingItem').get('orderItem').get('order').get('userRecord').get(
-            'username'), f'{vm_data.get("hostname")}.{vm_data.get("domain")}'
+        if not vm_data:
+            return '', ''
+
+        billing_item = vm_data.get('billingItem') or {}
+        order_item = billing_item.get('orderItem') or {}
+        order = order_item.get('order') or {}
+        user_record = order.get('userRecord') or {}
+        username = user_record.get('username')
+        vm_name = f'{vm_data.get("hostname")}.{vm_data.get("domain")}'
+
+        if not username:
+            logger.warning(
+                f'Unable to determine the IBM username for virtual machine {vm_id}; '
+                'billing/user data is missing. Skipping resource.'
+            )
+            return '', vm_name
+
+        return username, vm_name
 
     def tag_update_virtual_machine(self, user_tags: list, vm_tags: list, vm_id: str, vm_name: str):
         """
@@ -84,6 +100,9 @@ class TagVM(TaggingOperations):
         @return:
         """
         username, vm_name = self.get_virtual_machine_username(vm_id=vm_id)
+        if not username or not vm_name:
+            return []
+
         vm_tags = self._classic_operations.get_virtual_machine_tags(vm_id=str(vm_id))
         user_tags = self._ibm_client.get_user_tags_from_gsheet(username=username)
         if self._tag_operation == 'remove':

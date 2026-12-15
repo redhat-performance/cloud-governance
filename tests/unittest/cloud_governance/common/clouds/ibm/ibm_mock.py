@@ -78,5 +78,6 @@ def ibm_mock(method):
                 result = method(*args, **kwargs)
         except Exception as err:
             logger.info(err)
+            raise
         return result
     return method_wrapper
