@@ -92,7 +92,16 @@ cloudability_env_vars = {
     "PUBLIC_CLOUD_NAME": "IBM"
 }
 CLOUDABILITY_POLICY = "cost_usage_reports"
-mounted_volumes = f" -v {GOOGLE_APPLICATION_CREDENTIALS}:{GOOGLE_APPLICATION_CREDENTIALS}"
+# Keep LDAP credentials inherited from the Jenkins environment instead of
+# interpolating them into the shell command.
+ldap_flags = (
+    f'-e LDAP_HOST_NAME="{LDAP_HOST_NAME}" '
+    f'-e LDAP_FALLBACK_HOSTS="{LDAP_FALLBACK_HOSTS}" '
+    '-e LDAP_BIND_DN -e LDAP_BIND_PASSWORD -e LDAP_BASE_DN '
+    f'-v {LDAP_CA_CERT_FILE}:{LDAP_CA_CERT_FILE}:ro '
+    f'-e LDAP_CA_CERT_FILE="{LDAP_CA_CERT_FILE}"'
+)
+mounted_volumes = f" -v {GOOGLE_APPLICATION_CREDENTIALS}:{GOOGLE_APPLICATION_CREDENTIALS} {ldap_flags}"
 cloudability_run_command = generate_shell_cmd(policy=CLOUDABILITY_POLICY,
                                               env_variables={
                                                   **cloudability_env_vars
