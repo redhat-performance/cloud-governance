@@ -1,5 +1,7 @@
 
 import os.path
+from unittest.mock import patch
+
 from cloud_governance.policy.ibm.tag_vm import TagVM
 from tests.unittest.cloud_governance.common.clouds.ibm.ibm_mock import ibm_mock
 
@@ -29,3 +31,16 @@ def test_tag_remove_virtual_machine():
     tag_vm._tag_operation = 'remove'
     remove_tags = ['test_tags:vm']
     assert len(tag_vm.tag_remove_virtual_machine(user_tags=remove_tags, vm_tags=tags, vm_id='', vm_name='')) == 1
+
+
+@ibm_mock
+def test_get_virtual_machine_username_skips_missing_billing_item():
+    tag_vm = TagVM()
+    vm_data = {
+        'hostname': 'vm-1',
+        'domain': 'example.com',
+        'billingItem': None,
+    }
+
+    with patch.object(tag_vm._classic_operations, 'get_virtual_machine_data', return_value=vm_data):
+        assert tag_vm.get_virtual_machine_username('123') == ('', 'vm-1.example.com')

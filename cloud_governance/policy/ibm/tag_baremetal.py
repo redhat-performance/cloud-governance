@@ -18,10 +18,24 @@ class TagBareMetal(TaggingOperations):
         @return:
         """
         hardware_data = self._classic_operations.get_hardware_data(hardware_id=str(hardware_id))
-        if hardware_data:
-            return hardware_data.get('billingItem').get('orderItem').get('order').get('userRecord').get(
-                'username'), f'{hardware_data.get("hostname")}.{hardware_data.get("domain")}'
-        return '', ''
+        if not hardware_data:
+            return '', ''
+
+        billing_item = hardware_data.get('billingItem') or {}
+        order_item = billing_item.get('orderItem') or {}
+        order = order_item.get('order') or {}
+        user_record = order.get('userRecord') or {}
+        username = user_record.get('username')
+        hardware_name = f'{hardware_data.get("hostname")}.{hardware_data.get("domain")}'
+
+        if not username:
+            logger.warning(
+                f'Unable to determine the IBM username for hardware {hardware_id}; '
+                'billing/user data is missing. Skipping resource.'
+            )
+            return '', hardware_name
+
+        return username, hardware_name
 
     def tag_remove_hardware(self, user_tags: list, hardware_tags: list, hardware_id: str, hardware_name: str):
         """
