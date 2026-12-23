@@ -57,7 +57,10 @@ class IBMCostOverUsage:
                     cost_over_usage_resources.append(resource)
         if cost_over_usage_resources:
             subject, body = self.__mail_message.ibm_cost_over_usage(data=self.format_into_html_data(resources=cost_over_usage_resources), month=month, year=year)
-            self.__mail.send_email_postfix(subject=subject, to=self._to_mail, cc=self._cc_mail, content=body, message_type='alert_admin', mime_type='html')
+            mail_sent = self.__mail.send_email_postfix(subject=subject, to=self._to_mail, cc=self._cc_mail,
+                                                       content=body, message_type='alert_admin', mime_type='html')
+            if not mail_sent:
+                raise RuntimeError('IBM cost-over-usage alert email could not be delivered')
             logger.info('Mail sent successfully')
 
     def format_into_html_data(self, resources: list):
