@@ -175,7 +175,7 @@ class Postfix:
             # Policy Alerts digest.
             if not self.__ldap_search.get_user_details(user_name=to):
                 cc.extend(self.__default_admins)
-            response = {'ok': True}
+            response = {'ok': False}
             to = self.prettify_to(to)
             cc = self.prettify_cc(cc)
             kwargs.setdefault('es_data', {}).update({'To': to, 'Cc': cc, 'Message': content})
@@ -215,15 +215,11 @@ class Postfix:
                     msg.attach(MIMEText(content))
                 try:
                     with smtplib.SMTP(self.__POSTFIX_HOST, self.__POSTFIX_PORT) as s:
-                        try:
-                            s.send_message(msg)
-                        except smtplib.SMTPException as ex:
-                            logger.error(f'Error while sending mail, {ex}')
-                    response = {
-                        'ok': True
-                    }
-                except Exception as err:
-                    logger.error(f'Some error occurred, {err}')
+                        s.send_message(msg)
+                    response = {'ok': True}
+                except (OSError, smtplib.SMTPException) as err:
+                    logger.error('Unable to send mail through Postfix %s:%s: %s',
+                                 self.__POSTFIX_HOST, self.__POSTFIX_PORT, err)
             if isinstance(response, dict) and response.get('ok'):
                 logger.info(f'Mail sent successfully to {to}')
                 self.__save_to_s3(content, **kwargs)

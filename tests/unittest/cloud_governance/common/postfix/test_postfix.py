@@ -142,6 +142,17 @@ def _sent_cc(mock_smtp):
     return mock_smtp.return_value.__enter__.return_value.send_message.call_args[0][0]['Cc']
 
 
+@patch('cloud_governance.common.mails.postfix.smtplib.SMTP', side_effect=OSError(99, 'Cannot assign requested address'))
+def test_send_email_postfix_returns_false_when_smtp_connection_fails(mock_smtp):
+    postfix = _make_postfix()
+    postfix._Postfix__ldap_search.get_user_details.return_value = {'displayName': 'Jane Doe'}
+
+    result = postfix.send_email_postfix(subject='subject', to='jdoe', cc=[], content='body')
+
+    assert result is False
+    mock_smtp.assert_called_once()
+
+
 @patch('cloud_governance.common.mails.postfix.smtplib.SMTP')
 def test_send_email_postfix_escalates_to_admins_for_unresolvable_email_shaped_recipient(mock_smtp):
     """
