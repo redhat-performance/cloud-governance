@@ -10,6 +10,15 @@ AWS_SECRET_ACCESS_KEY_DELETE_PERF = os.environ['AWS_SECRET_ACCESS_KEY_DELETE_PER
 LDAP_HOST_NAME = os.environ['LDAP_HOST_NAME']
 LDAP_FALLBACK_HOSTS = os.environ.get('LDAP_FALLBACK_HOSTS', '')
 LDAP_CA_CERT_FILE = os.getenv('LDAP_CA_CERT_FILE', '/etc/cloud-governance/ldap-ca-bundle.pem')
+# Keep LDAP credentials inherited from Jenkins instead of interpolating them
+# into the shell command.
+ldap_flags = (
+    f'-e LDAP_HOST_NAME="{LDAP_HOST_NAME}" '
+    f'-e LDAP_FALLBACK_HOSTS="{LDAP_FALLBACK_HOSTS}" '
+    '-e LDAP_BIND_DN -e LDAP_BIND_PASSWORD -e LDAP_BASE_DN '
+    f'-v {LDAP_CA_CERT_FILE}:{LDAP_CA_CERT_FILE}:ro '
+    f'-e LDAP_CA_CERT_FILE="{LDAP_CA_CERT_FILE}"'
+)
 ES_HOST = os.environ['ES_HOST']
 ES_PORT = os.environ['ES_PORT']
 ES_USER = os.environ.get('ES_USER', '')
@@ -57,7 +66,7 @@ combine_vars = lambda item: f'{item[0]}="{item[1]}"'
 common_input_vars['es_index'] = 'cloud-governance-clouds-billing-reports'
 common_envs = list(map(combine_vars, common_input_vars.items()))
 os.system(
-    f"""podman run --rm --net="host" --name cloud-governance -e policy="cost_explorer_payer_billings" -e AWS_ACCOUNT_ROLE="{AWS_ACCOUNT_ROLE}" -e account="PERF-DEPT" -e AWS_ACCESS_KEY_ID="{AWS_ACCESS_KEY_ID_DELETE_PERF}" -e AWS_SECRET_ACCESS_KEY="{AWS_SECRET_ACCESS_KEY_DELETE_PERF}" -e SPREADSHEET_ID="{COST_SPREADSHEET_ID}" -e {' -e '.join(common_envs)} -v "{GOOGLE_APPLICATION_CREDENTIALS}":"{GOOGLE_APPLICATION_CREDENTIALS}" {QUAY_CLOUD_GOVERNANCE_REPOSITORY}""")
+    f"""podman run --rm --net="host" --name cloud-governance -e policy="cost_explorer_payer_billings" -e AWS_ACCOUNT_ROLE="{AWS_ACCOUNT_ROLE}" -e account="PERF-DEPT" -e AWS_ACCESS_KEY_ID="{AWS_ACCESS_KEY_ID_DELETE_PERF}" -e AWS_SECRET_ACCESS_KEY="{AWS_SECRET_ACCESS_KEY_DELETE_PERF}" -e SPREADSHEET_ID="{COST_SPREADSHEET_ID}" -e {' -e '.join(common_envs)} {ldap_flags} -v "{GOOGLE_APPLICATION_CREDENTIALS}":"{GOOGLE_APPLICATION_CREDENTIALS}" {QUAY_CLOUD_GOVERNANCE_REPOSITORY}""")
 
 os.system('echo "Run the Spot Analysis report over the account using AWS Athena"')
 os.system(f"""podman run --rm --net="host" --name cloud-governance -e policy="spot_savings_analysis" -e account="pnt-payer" \
@@ -141,7 +150,7 @@ cloudability_env_vars = {
     'APPITO_ENVID': APPITO_ENVID,
 }
 
-mounted_volumes = f" -v {GOOGLE_APPLICATION_CREDENTIALS}:{GOOGLE_APPLICATION_CREDENTIALS}"
+mounted_volumes = f" -v {GOOGLE_APPLICATION_CREDENTIALS}:{GOOGLE_APPLICATION_CREDENTIALS} {ldap_flags}"
 cloudability_run_command = generate_shell_cmd(policy=CLOUDABILITY_POLICY,
                                               env_variables={
                                                   **common_env_vars,
